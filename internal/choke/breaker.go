@@ -26,6 +26,12 @@ func (b *TripBreaker) Fail() {
 }
 
 func (b *TripBreaker) Success() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	// A successful sync breaks the failure streak: clear it and close the
+	// breaker so later jitter does not trip on stale, cross-request failures.
+	b.failures = 0
+	b.open = false
 }
 
 func (b *TripBreaker) Open() bool {
